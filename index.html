@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Meme Coin Game</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3/dist/phaser.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+    }
+    canvas {
+      display: block;
+      margin: auto;
+    }
+  </style>
+</head>
+<body>
+
+<script>
+class MyGame extends Phaser.Scene {
+    constructor() {
+        super();
+    }
+
+    preload() {
+        // Load your coin logo as the player sprite
+        this.load.image('player', 'https://black-labour-buzzard-448.mypinata.cloud/ipfs/bafybeiddmwvy45g4zsxgngsiihxq7tztvjenjkt5utrdgwla5vhxnihmp4');
+        this.load.image('ground', 'https://labs.phaser.io/assets/sprites/platform.png');
+        this.load.image('star', 'https://labs.phaser.io/assets/sprites/star.png');
+        this.load.image('sky', 'https://labs.phaser.io/assets/skies/sky1.png');
+    }
+
+    create() {
+        // Background
+        this.add.image(400, 300, 'sky').setDisplaySize(800,600);
+
+        // Platforms
+        const platforms = this.physics.add.staticGroup();
+        platforms.create(400, 568, 'ground').setScale(2).refreshBody();
+        platforms.create(600, 400, 'ground');
+        platforms.create(50, 250, 'ground');
+        platforms.create(750, 220, 'ground');
+
+        // Player
+        this.player = this.physics.add.sprite(100, 450, 'player');
+        this.player.setBounce(0.2);
+        this.player.setCollideWorldBounds(true);
+        this.player.setDisplaySize(60,60); // resize logo
+
+        this.physics.add.collider(this.player, platforms);
+
+        // Stars (collectibles)
+        this.stars = this.physics.add.group({
+            key: 'star',
+            repeat: 11,
+            setXY: { x: 12, y: 0, stepX: 70 }
+        });
+
+        this.stars.children.iterate(function (child) {
+            child.setBounceY(Phaser.Math.FloatBetween(0.4, 0.8));
+        });
+
+        this.physics.add.collider(this.stars, platforms);
+        this.physics.add.overlap(this.player, this.stars, this.collectStar, null, this);
+
+        // Score
+        this.score = 0;
+        this.scoreText = this.add.text(16, 16, 'Score: 0', { fontSize: '24px', fill: '#fff' });
+
+        // Controls
+        this.cursors = this.input.keyboard.createCursorKeys();
+    }
+
+    update() {
+        if (this.cursors.left.isDown) {
+            this.player.setVelocityX(-160);
+        }
+        else if (this.cursors.right.isDown) {
+            this.player.setVelocityX(160);
+        }
+        else {
+            this.player.setVelocityX(0);
+        }
+
+        if (this.cursors.up.isDown && this.player.body.touching.down) {
+            this.player.setVelocityY(-330);
+        }
+    }
+
+    collectStar(player, star) {
+        star.disableBody(true, true);
+        this.score += 10;
+        this.scoreText.setText('Score: ' + this.score);
+    }
+}
+
+const config = {
+    type: Phaser.AUTO,
+    width: 800,
+    height: 600,
+    physics: {
+        default: 'arcade',
+        arcade: { gravity: { y: 300 }, debug: false }
+    },
+    scene: MyGame
+};
+
+const game = new Phaser.Game(config);
+</script>
+
+</body>
+</html>
